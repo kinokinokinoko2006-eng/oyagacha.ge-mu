@@ -1,0 +1,278 @@
+<style>
+body{background:#111;color:white;font-family:sans-serif;text-align:center;padding:24px}
+.page{display:none}.show{display:block}
+button{background:gold;border:0;border-radius:12px;padding:14px 22px;font-size:17px;font-weight:bold;margin:8px}
+input,select{width:90%;font-size:20px;padding:10px;margin:8px}
+.card{background:#222;padding:18px;border-radius:14px;margin:15px auto;max-width:440px;line-height:1.7}
+#rate{font-size:42px;color:gold}
+</style>
+
+<div id="p1" class="page show">
+<h1>人生親ガチャゲーム</h1>
+<p>20XX年、日本に生まれます。</p>
+<button onclick="show('p2')">人生を設定する</button>
+</div>
+
+<div id="p2" class="page">
+<h1>人生設定</h1>
+<p>性別</p><select id="gender" onchange="calc()"><option>男性</option><option>女性</option></select>
+<p>IQ</p><input id="iq" type="range" min="70" max="180" value="100" oninput="calc()"><h2 id="iqText">100</h2>
+<p>容姿</p>
+<select id="looks" onchange="calc()">
+<option value="0.8">容姿端麗</option>
+<option value="0.9">美形</option>
+<option value="1" selected>普通</option>
+<option value="1.3">ブサイク</option>
+<option value="2">吐瀉物</option>
+</select>
+<h2>初期設定成功率</h2><div id="rate">0%</div><p id="comment"></p>
+<button onclick="birth()">出生ガチャ</button>
+</div>
+
+<div id="p3" class="page">
+<h1>出生結果</h1>
+<div class="card" id="birthResult"></div>
+<button onclick="startLife()">人生スタート</button>
+</div>
+
+<div id="p4" class="page">
+<h1 id="turn"></h1>
+<div class="card">
+<h2 id="evTitle"></h2>
+<p id="evText"></p>
+<div id="choices"></div>
+</div>
+</div>
+
+<div id="p5" class="page">
+<h1>18歳</h1>
+<div class="card" id="endText"></div>
+<div id="endChoices"></div>
+</div>
+
+<script>
+let s={age:0,season:0,happy:100,dead:false,health:70,self:70,rate:50,
+gender:"",iq:100,looks:"",lookM:1,income:"",region:"",luck:"",
+motherDep:false,familyBroken:false,uncleFlag:false,ptsd:false,bullied:0,
+lover:false,brokeNext:false,delinq:false,depress:false};
+
+const seasons=["夏","冬"];
+
+function show(id){
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("show"));
+document.getElementById(id).classList.add("show");
+}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function clamp(n){return Math.max(0,Math.min(99.9,n))}
+
+function calc(){
+let iq=+document.getElementById("iq").value;
+let look=+document.getElementById("looks").value;
+let g=document.getElementById("gender").value;
+document.getElementById("iqText").innerText=iq;
+let base=iq<=70?2:iq<=84?15:iq<=90?25:iq<=100?50:iq<=110?70:iq<=120?85:iq<=130?93:iq<=140?97:99.9;
+let r=base/look;
+if(g==="女性")r*=0.85;
+r=clamp(r);
+document.getElementById("rate").innerText=r.toFixed(1)+"%";
+document.getElementById("comment").innerText=r<10?"極めて厳しい人生です。":r<40?"かなり苦しい人生です。":r<75?"普通より難しい人生です。":"有利な人生です。";
+}
+
+function birth(){
+s.gender=document.getElementById("gender").value;
+s.iq=+document.getElementById("iq").value;
+s.looks=document.getElementById("looks").selectedOptions[0].text;
+s.lookM=+document.getElementById("looks").value;
+
+s.father=pick(["会社員","会社員","公務員","工場勤務","自営業","フリーター","無職","社長","医者"]);
+s.mother=pick(["会社員","パート","専業主婦","公務員","看護師","無職"]);
+
+if(s.father==="無職")s.income=pick(["200万円以下","200万円以下","300万円台"]);
+else if(s.father==="フリーター")s.income=pick(["200万円以下","300万円台"]);
+else if(s.father==="会社員")s.income=pick(["300万円台","400万円台","600万円台"]);
+else if(s.father==="公務員")s.income=pick(["400万円台","600万円台"]);
+else if(s.father==="社長")s.income=pick(["400万円台","600万円台","1000万円以上","1億円以上"]);
+else if(s.father==="医者")s.income=pick(["1000万円以上","1億円以上"]);
+else s.income=pick(["300万円台","400万円台","600万円台"]);
+
+s.region=pick(["都会","都会","田舎","田舎","島"]);
+s.luck=pick(["最悪","最悪","最悪","悪い","悪い","悪い","普通","普通","普通","普通","良い","神"]);
+
+s.rate=calcBirthRate();
+
+document.getElementById("birthResult").innerHTML=
+"性別："+s.gender+"<br>IQ："+s.iq+"<br>容姿："+s.looks+
+"<br><br>地域："+s.region+
+"<br>父親："+s.father+
+"<br>母親："+s.mother+
+"<br>家庭年収："+s.income+
+"<br>運："+s.luck+
+"<br><br><b>出生時成功率："+s.rate.toFixed(1)+"%</b>";
+show("p3");
+}
+
+function calcBirthRate(){
+let r=50;
+if(s.income==="200万円以下")r-=25;
+if(s.income==="300万円台")r-=15;
+if(s.income==="600万円台")r+=10;
+if(s.income==="1000万円以上")r+=25;
+if(s.income==="1億円以上")r*=5;
+if(s.region==="都会")r+=5;
+if(s.region==="島")r-=10;
+if(s.luck==="神")r*=5;
+if(s.luck==="良い")r*=2;
+if(s.luck==="悪い")r-=10;
+if(s.luck==="最悪")r-=20;
+if(s.gender==="女性")r*=0.85;
+return clamp(r);
+}
+
+function dmg(base,type="normal"){
+let m=1;
+if(base<0){
+m*=s.lookM;
+if(s.iq>=130)m*=1.4; else if(s.iq>=110)m*=1.2; else if(s.iq<=84)m*=0.7;
+if(s.luck==="神")m*=0.5; if(s.luck==="良い")m*=0.8; if(s.luck==="悪い")m*=1.2; if(s.luck==="最悪")m*=1.5;
+if(s.income==="200万円以下")m*=1.3; if(s.income==="300万円台")m*=1.1; if(s.income==="1000万円以上")m*=0.8; if(s.income==="1億円以上")m*=0.5;
+if(s.region==="島")m*=1.2; if(s.region==="田舎")m*=1.1;
+}else{
+if(s.income==="1億円以上")m*=1.5;
+if(s.income==="1000万円以上")m*=1.2;
+if(s.region==="都会")m*=1.2;
+if(s.luck==="神")m*=1.5;
+}
+let v=Math.round(base*m);
+if(s.dead && v>0)return;
+s.happy+=v;
+if(s.happy>100)s.happy=100;
+if(s.happy<=0){s.dead=true;}
+}
+
+function startLife(){s.age=0;s.season=0;showTurn()}
+
+function showTurn(){
+if(s.age>=18){end18();return;}
+let ev=getEvent();
+document.getElementById("turn").innerText=s.age+"歳・"+seasons[s.season];
+document.getElementById("evTitle").innerText=ev.title;
+document.getElementById("evText").innerText=ev.text;
+let box=document.getElementById("choices");box.innerHTML="";
+ev.choices.forEach(c=>{
+let b=document.createElement("button");
+b.innerText=c[0];
+b.onclick=()=>{c[1]();nextTurn();};
+box.appendChild(b);
+});
+show("p4");
+}
+
+function nextTurn(){
+s.season++;
+if(s.season>=2){s.season=0;s.age++;}
+showTurn();
+}
+
+function q(t,a,b,fa,fb){return {title:"問い",text:t,choices:[[a,fa],[b,fb]]}}
+
+function getEvent(){
+if(s.brokeNext){s.brokeNext=false;return q("元恋人を見かけました。何かが胸の奥で沈みます。","見ないふりをする","忘れたふりをする",()=>dmg(-6),()=>dmg(-8));}
+
+if(s.age===0&&s.season===0)return q("泣いても、世界はまだ返事をしてくれません。","泣く","眠る",()=>dmg(-1),()=>s.health++);
+if(s.age===0&&s.season===1)return q("母の表情が少しずつ暗くなっています。","甘える","静かにする",()=>{dmg(-2);mother(10)},()=>{dmg(-3);mother(3)});
+
+if(s.age===2&&s.season===1)return q("強く怒られました。自分が悪いのか、まだ分かりません。","謝る","黙る",()=>{s.self-=4;dmg(-3)},()=>{s.self-=8;dmg(-5)});
+
+if(s.age===4&&s.season===1)return q("叔父について、大人たちが小声で話しています。意味は分かりません。","聞く","遊ぶ",()=>{s.uncleFlag=true;dmg(-3)},()=>{s.uncleFlag=true;dmg(-1)});
+
+if(s.age===6&&s.season===1)return q("小学校が始まります。あなたはまだ幸福度を知りません。","期待する","興味がない",()=>dmg(2),()=>dmg(-4));
+
+if(s.age===8&&s.season===0)return q("初めて、誰かに馬鹿にされました。","気にしないふり","泣く",()=>bully(),()=>bully());
+
+if(s.age===9&&s.season===0&&s.gender==="女性"&&s.uncleFlag)return {
+title:"帰り道",
+text:"叔父の未成年淫行の話を思い出しました。道がいつもより長く感じます。",
+choices:[["急いで帰る",()=>girlRisk()],["いつも通り帰る",()=>girlRisk()]]
+};
+
+if(s.age===9&&s.season===1&&s.gender==="男性")return q("父の帰りが遅くなりました。家の中の温度が下がっていきます。","怒る","黙る",()=>fatherBreak(),()=>dmg(-8));
+
+if(s.age===10&&s.season===0)return q("友達とは、何だと思いますか。","楽しい人","裏切らない人",()=>dmg(-3),()=>dmg(-5));
+
+if(s.age===12&&s.season===1)return q("小学校が終わります。何かを失った気がします。","後悔する","気にしない",()=>dmg(-2),()=>dmg(-6));
+
+if(s.age===13&&s.season===0)return q(s.gender==="男性"?"強さとは何ですか。":"自分のことを好きですか。",s.gender==="男性"?"メンタル":"好き",s.gender==="男性"?"分からない":"分からない",()=>dmg(-4),()=>dmg(-6));
+
+if(s.age===14&&s.season===0)return loveEvent();
+
+if(s.age===14&&s.season===1)return q(s.gender==="男性"?"ヤンキーの先輩が優しく見えました。":"朝、学校へ行く意味が分からなくなりました。","流される","流されない",()=>genderFall(),()=>dmg(-7));
+
+if(s.age===15&&s.season===1)return q("努力は報われると思いますか。","思う","思えない",()=>dmg(-4),()=>dmg(-8));
+
+if(s.age===16&&s.season===0)return q("将来を考える時期が来ました。","考えられない","考えたい",()=>dmg(-5),()=>dmg(-10));
+
+if(s.age===17&&s.season===1)return q("18歳が近づいています。あなたは自分の幸福度をまだ知りません。","知りたい","知りたくない",()=>dmg(-3),()=>dmg(-5));
+
+let low=s.happy<30;
+return q(low?"どうやら神はいないようです。":"あなたは神を信じますか。","信じる","信じない",()=>dmg(low?-5:-2),()=>dmg(low?-6:-3));
+}
+
+function mother(n){s.self-=2;if(!s.motherDep&&Math.random()*100<n){s.motherDep=true;dmg(-18);alert("母親うつ発症\n家庭の空気が変わりました。")}}
+
+function bully(){
+s.bullied++;
+let d=s.bullied===1?-15:s.bullied===2?-10:-5;
+s.self+=d;
+dmg(d);
+}
+
+function girlRisk(){
+if(Math.random()<0.9){
+if(Math.random()<0.1){dmg(-10);alert("重大イベント回避\nしかし不安は残りました。")}
+else{s.ptsd=true;s.self-=50;dmg(-45);alert("叔父によるレイプ\nPTSDを発症しました。")}
+}else dmg(-3);
+}
+
+function fatherBreak(){
+if(Math.random()<0.6){s.familyBroken=true;dmg(-18);alert("父親のキャバ嬢との浮気が発覚しました。\n両親が離婚しました。")}
+else dmg(-6);
+}
+
+function genderFall(){
+if(s.gender==="男性"){s.delinq=true;dmg(-14);alert("未成年喫煙\n悪い先輩との関係が始まりました。")}
+else{s.depress=true;dmg(-18);alert("うつ傾向\n心が沈む日が増えました。")}
+}
+
+function loveEvent(){
+if(s.lover){
+return q("恋人との子供ができました。けれどあなたは大人ではありません。","関係を続ける","別れる",()=>{
+if(Math.random()<0.5){s.lover=false;s.brokeNext=true;dmg(-18);alert("別れました。")}
+else dmg(3);
+},()=>{
+if(Math.random()<0.5){s.lover=false;s.brokeNext=true;dmg(-20);alert("別れました。")}
+else dmg(-3);
+});
+}
+return q("誰かを好きになりました。彼行相手の家に誘われています","行く","諦める",()=>{
+let ok=Math.random()<0.35;
+if(ok){s.lover=true;dmg(8);alert("付き合うことになりました。")}
+else dmg(-12);
+},()=>dmg(-5));
+}
+
+function end18(){
+show("p5");
+let h=s.happy;
+let text="18年間お疲れ様でした。<br><br>あなたは初めて、自らの幸福度を知ります。<br><br><b style='font-size:38px;color:gold'>幸福度："+h+"</b><br><br>";
+if(h<=0){
+text+="幸福度が0以下になった人生は、もう1には戻りません。<br><br>もし親の職業が違ったら。<br>もし容姿が違ったら。<br>もし生まれた場所が違ったら。言っても無駄なのにね";
+document.getElementById("endChoices").innerHTML="<button onclick='alert(\"リセマラ\")'>自殺する</button><button onclick='alert(\"生きることを選びました。しかし、あなたが幸せになることはありません。サヨウナラ\")'>生きる</button>";
+}else{
+text+="あなたは18歳まで幸福度を0より上に保ちました。<br><br>次は19歳以降の人生です。";
+document.getElementById("endChoices").innerHTML="<button onclick='alert(\"ゲームクリアですが、油断は禁物です。\")'>19歳へ</button>";
+}
+document.getElementById("endText").innerHTML=text;
+}
+
+calc();
+</script>
